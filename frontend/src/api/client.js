@@ -36,6 +36,38 @@ async function readBody(response) {
 }
 
 
+async function refreshAccessToken() {
+  const refreshToken = localStorage.getItem("kilimo_refresh_token");
+
+  if (!refreshToken) return null;
+
+  try {
+    const response = await fetch(`${BASE_URL}/refresh`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${refreshToken}`,
+      },
+    });
+
+    const data = await readBody(response);
+
+    if (!response.ok || !data?.access_token) {
+      localStorage.removeItem("kilimo_access_token");
+      localStorage.removeItem("kilimo_refresh_token");
+      return null;
+    }
+
+    localStorage.setItem("kilimo_access_token", data.access_token);
+    return data.access_token;
+  } catch {
+    localStorage.removeItem("kilimo_access_token");
+    localStorage.removeItem("kilimo_refresh_token");
+    return null;
+  }
+}
+
 export async function request(path, { method = "GET", body, params, handleUnauthorized = true } = {}) {
   const accessToken = localStorage.getItem("kilimo_access_token");
 
@@ -60,6 +92,20 @@ export async function request(path, { method = "GET", body, params, handleUnauth
     response = await fetch(`${BASE_URL}${path}${buildQuery(params)}`, options);
   } catch {
     throw new ApiError("Can't reach the server. Check your internet connection and try again.", 0);
+  }
+
+  if (response.status === 401 && accessToken && path !== "/refresh") {
+    const newAccessToken = await refreshAccessToken();
+
+    if (newAccessToken) {
+      options.headers.Authorization = `Bearer ${newAccessToken}`;
+
+      try {
+        response = await fetch(`${BASE_URL}${path}${buildQuery(params)}`, options);
+      } catch {
+        throw new ApiError("Can't reach the server. Check your internet connection and try again.", 0);
+      }
+    }
   }
 
   const data = await readBody(response);
