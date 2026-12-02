@@ -2,6 +2,7 @@ import time
 from functools import wraps
 
 from flask import Blueprint, current_app, request, session
+from flask_jwt_extended import create_access_token, create_refresh_token
 
 from config import db
 from models import User
@@ -77,7 +78,15 @@ def finish_login(user):
     session.clear()
     session["user_id"] = user.id
     session.permanent = True
-    return user_schema.dump(user), 200
+
+    access_token = create_access_token(identity=str(user.id))
+    refresh_token = create_refresh_token(identity=str(user.id))
+
+    response = user_schema.dump(user)
+    response["access_token"] = access_token
+    response["refresh_token"] = refresh_token
+
+    return response, 200
 
 
 PENDING_MESSAGE = "Your account is waiting for admin approval. We'll email you once it's approved."
