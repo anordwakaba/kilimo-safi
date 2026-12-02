@@ -13,3 +13,4 @@ google-genai
 pytest
 marshmallow
 psycopg[binary]
+flask-jwt-extended
