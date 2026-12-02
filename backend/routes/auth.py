@@ -299,6 +299,19 @@ def me():
     return user_schema.dump(user), 200
 
 
+@bp.get("/jwt/me")
+@jwt_required()
+def jwt_me():
+    """Current user authenticated through a JWT access token."""
+    user_id = get_jwt_identity()
+    user = db.session.get(User, int(user_id))
+
+    if not user or not user.is_approved:
+        return {"error": "Not logged in"}, 401
+
+    return user_schema.dump(user), 200
+
+
 @bp.delete("/logout")
 def logout():
     """Log out
