@@ -1,0 +1,15 @@
+Flask
+Flask-SQLAlchemy
+Flask-Migrate
+Flask-Bcrypt
+flasgger
+python-dotenv
+psycopg2-binary
+africastalking
+requests
+cloudinary
+gunicorn
+google-genai
+pytest
+marshmallow
+psycopg[binary]
