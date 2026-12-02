@@ -37,10 +37,15 @@ async function readBody(response) {
 
 
 export async function request(path, { method = "GET", body, params, handleUnauthorized = true } = {}) {
+  const accessToken = localStorage.getItem("kilimo_access_token");
+
   const options = {
     method,
     credentials: "include",
-    headers: { Accept: "application/json" },
+    headers: {
+      Accept: "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
   };
 
   if (body instanceof FormData) {
