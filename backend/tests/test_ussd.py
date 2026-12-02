@@ -97,7 +97,18 @@ def test_market_prices(client, prices):
 
 
 def test_weather(client, fake_weather):
-    assert "Nakuru today: 13 to 26 C, rain chance 70" in dial(client, "6*2")
+    db.session.add(
+        Farmer(
+            name="Kip Rono",
+            phone=PHONE,
+            county="Nakuru",
+            ward="Tinet",
+            registered_via="ussd",
+        )
+    )
+    db.session.commit()
+
+    assert "Nakuru today: 13 to 26 C, rain chance 70" in dial(client, "6")
 
 
 
@@ -171,7 +182,7 @@ def test_language_toggle(client):
 
 def test_register_by_ussd(client):
     assert "full name" in dial(client, "11")
-    assert "Asante Kip Rono" in dial(client, "11*Kip Rono*Tinet*Maize")
+    assert "Asante Kip Rono" in dial(client, "11*Kip Rono*Nakuru*Tinet*Maize")
     farmer = Farmer.query.filter_by(phone=PHONE).first()
     assert farmer.registered_via == "ussd"
     assert "11. Register" not in dial(client, "")

@@ -17,6 +17,10 @@ app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me")
 app.config["JWT_SECRET_KEY"] = os.environ.get("JWT_SECRET_KEY", app.config["SECRET_KEY"])
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = 60 * 15
 app.config["JWT_REFRESH_TOKEN_EXPIRES"] = 60 * 60 * 24 * 30
+app.config["JWT_TOKEN_LOCATION"] = ["headers"]
+app.config["JWT_HEADER_NAME"] = "Authorization"
+app.config["JWT_HEADER_TYPE"] = "Bearer"
+app.config["JWT_ERROR_MESSAGE_KEY"] = "error"
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
     "DATABASE_URL", "postgresql://localhost:5432/kilimorada"
 ).replace("postgres://", "postgresql://", 1)
@@ -38,6 +42,19 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["PERMANENT_SESSION_LIFETIME"] = 60 * 60 * 8  # 8 hours
 app.config["TWO_FACTOR_ENABLED"] = os.environ.get("TWO_FACTOR_ENABLED", "true").lower() == "true"
 app.config["SWAGGER"] = {"title": "KilimoRada API", "uiversion": 3}
+
+jwt = JWTManager(app)
+
+
+@jwt.invalid_token_loader
+def invalid_token_callback(error):
+    return {"error": "Invalid token"}, 401
+
+
+@jwt.unauthorized_loader
+def missing_token_callback(error):
+    return {"error": "Please log in"}, 401
+
 
 #set up database metadata and Flask extensions
 metadata = MetaData(naming_convention={

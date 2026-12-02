@@ -5,6 +5,7 @@ import sys
 
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["TWO_FACTOR_ENABLED"] = "false"
+os.environ["JWT_SECRET_KEY"] = "test-jwt-secret-key-" + "x" * 40
 for key in ("AT_API_KEY", "SENDGRID_API_KEY", "CLOUDINARY_URL", "GEMINI_API_KEY", "GEMINI_MODEL"):
     os.environ[key] = ""
 
@@ -34,9 +35,11 @@ def client(app):
 
 @pytest.fixture
 def make_user(app):
-    def _make_user(email, role="officer", name="Test User", password="password123"):
+    def _make_user(email, role="officer", name="Test User", password="password123!"):
         user = User(name=name, email=email, role=role)
         user.password = password
+        user.is_email_verified = True
+        user.is_approved = True
         db.session.add(user)
         db.session.commit()
         return user
@@ -53,7 +56,7 @@ def officer(make_user):
     return make_user("officer@test.com", role="officer", name="Field Officer")
 
 
-def log_in(test_client, email, password="password123"):
+def log_in(test_client, email, password="password123!"):
     response = test_client.post("/api/login", json={"email": email, "password": password})
     assert response.status_code == 200, response.get_json()
     return test_client
