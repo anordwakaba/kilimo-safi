@@ -176,3 +176,39 @@ def test_jwt_me_rejects_invalid_token(client):
     )
 
     assert response.status_code == 401
+
+
+def test_dashboard_requires_authentication(client):
+    response = client.get("/api/dashboard")
+    assert response.status_code == 401
+
+
+def test_dashboard_accepts_valid_jwt(client, admin):
+    login_response = client.post(
+        "/api/login",
+        json={"email": "admin@test.com", "password": "password123!"},
+    )
+    access_token = login_response.get_json()["access_token"]
+
+    response = client.get(
+        "/api/dashboard",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+
+    assert response.status_code == 200
+    assert "total_farmers" in response.get_json()
+
+
+def test_dashboard_accepts_valid_officer_jwt(client, officer):
+    login_response = client.post(
+        "/api/login",
+        json={"email": "officer@test.com", "password": "password123!"},
+    )
+    access_token = login_response.get_json()["access_token"]
+
+    response = client.get(
+        "/api/dashboard",
+        headers={"Authorization": f"Bearer {access_token}"},
+    )
+
+    assert response.status_code == 200
