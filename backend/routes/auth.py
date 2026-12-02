@@ -2,7 +2,12 @@ import time
 from functools import wraps
 
 from flask import Blueprint, current_app, request, session
-from flask_jwt_extended import create_access_token, create_refresh_token
+from flask_jwt_extended import (
+    create_access_token,
+    create_refresh_token,
+    get_jwt_identity,
+    jwt_required,
+)
 
 from config import db
 from models import User
@@ -182,6 +187,19 @@ def login():
         return {"two_factor_required": True, "message": message}, 200
 
     return finish_login(user)
+
+
+@bp.post("/refresh")
+@jwt_required(refresh=True)
+def refresh():
+    """Issue a new access token using a valid refresh token."""
+    user_id = get_jwt_identity()
+    user = db.session.get(User, int(user_id))
+
+    if not user or not user.is_approved:
+        return {"error": "Please log in"}, 401
+
+    return {"access_token": create_access_token(identity=str(user.id))}, 200
 
 
 @bp.post("/verify-otp")
