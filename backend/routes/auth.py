@@ -7,6 +7,7 @@ from flask_jwt_extended import (
     create_refresh_token,
     get_jwt_identity,
     jwt_required,
+    verify_jwt_in_request,
 )
 
 from config import db
@@ -27,7 +28,20 @@ RESEND_WAIT_SECONDS = 30
 
 # ---------- helpers everyone imports ----------
 def current_user():
-    """Returns the logged-in User, or None."""
+    """Return the authenticated User from JWT first, then Flask session."""
+    auth_header = request.headers.get("Authorization", "")
+
+    if auth_header.startswith("Bearer "):
+        try:
+            verify_jwt_in_request()
+            user_id = get_jwt_identity()
+            user = db.session.get(User, int(user_id)) if user_id else None
+            if user and user.is_approved:
+                return user
+            return None
+        except Exception:
+            return None
+
     user_id = session.get("user_id")
     user = db.session.get(User, user_id) if user_id else None
     if user and not user.is_approved:
